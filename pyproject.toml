@@ -1,0 +1,11 @@
+[project]
+name = "cx-complaints"
+version = "0.1.0"
+description = "Bank customer complaints: Python and SQL Server ETL, star schema and Power BI dashboard."
+readme = "README.md"
+
+requires-python = ">=3.12"
+dependencies = [
+    "pandas>=3.1.2",
+    "sqlalchemy[mssql-python]>=2.1.10",
+]
