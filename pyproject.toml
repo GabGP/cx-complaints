@@ -7,5 +7,6 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "pandas>=3.1.2",
+    "python-dotenv>=1.2.4",
     "sqlalchemy[mssql-python]>=2.1.10",
 ]
