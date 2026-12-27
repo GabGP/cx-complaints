@@ -1,18 +1,6 @@
 USE Complaints;
 
--- DROP TABLES
-DROP TABLE IF EXISTS fact_complaints;
-DROP TABLE IF EXISTS dim_state;
-DROP TABLE IF EXISTS dim_product;
-DROP TABLE IF EXISTS dim_issue;
-DROP TABLE IF EXISTS dim_date;
-
 -- DIMENSION STATE
-CREATE TABLE dim_state (
-	state_key INT IDENTITY(1, 1) PRIMARY KEY,
-	state VARCHAR(50)
-);
-
 INSERT INTO dim_state (state)
 SELECT DISTINCT
 	CASE
@@ -22,15 +10,7 @@ SELECT DISTINCT
 FROM raw.complaints
 ORDER BY state;
 
-SELECT * FROM dim_state;
-
 -- DIMENSION PRODUCT
-CREATE TABLE dim_product (
-	product_key INT IDENTITY(1, 1) PRIMARY KEY,
-	product VARCHAR(50),
-	product_group VARCHAR(50)
-);
-
 INSERT INTO dim_product (product, product_group)
 SELECT DISTINCT 
 	Product,
@@ -42,15 +22,7 @@ SELECT DISTINCT
 FROM raw.complaints
 ORDER BY product_group;
 
-SELECT * FROM dim_product;
-
 -- DIMENSION ISSUE
-CREATE TABLE dim_issue (
-    issue_key INT IDENTITY(1, 1) PRIMARY KEY,
-    issue VARCHAR(100),
-    issue_group VARCHAR(50)
-);
-
 INSERT INTO dim_issue (issue, issue_group)
 SELECT DISTINCT
     Issue,
@@ -181,19 +153,7 @@ ORDER BY issue_group;
 SELECT COUNT(*) AS issues, COUNT(DISTINCT issue_group) AS issue_groups
 FROM dim_issue;
 
--- Read this one to check every issue
-SELECT issue_group, issue
-FROM dim_issue
-ORDER BY issue_group, issue;
-
 -- DIMENSION DATE
-CREATE TABLE dim_date (
-	date_key DATE PRIMARY KEY,
-	year_number INT,
-	month_number INT,
-	month_name VARCHAR(20)
-);
-
 WITH days AS (
 	SELECT DATEADD(DAY, value, CAST('2011-01-01' AS date)) AS full_date
 	FROM GENERATE_SERIES(0, 3652)
@@ -209,51 +169,3 @@ FROM days;
 -- Expected: 3653 days, 2011-01-01 as first day and 2020-12-31 as last day
 SELECT COUNT(*) AS days, MIN(date_key) AS first_day, MAX(date_key) AS last_day
 FROM dim_date;
-
-SELECT * FROM dim_date;
-
--- FACT TABLE
-
-CREATE TABLE fact_complaints (
-	complaint_id INT PRIMARY KEY,
-	date_key DATE REFERENCES dim_date(date_key),
-	product_key INT REFERENCES dim_product(product_key),
-	issue_key INT REFERENCES dim_issue(issue_key),
-	state_key INT REFERENCES dim_state(state_key),
-	submitted_via VARCHAR(20),
-	timely VARCHAR(3),
-	disputed VARCHAR(3),
-	company_response VARCHAR(50),
-	days_to_receive INT
-);
-
-INSERT INTO fact_complaints (
-    complaint_id, date_key, product_key, issue_key, state_key,
-    submitted_via, timely, disputed, company_response, days_to_receive
-)
-SELECT c.[Complaint ID] AS complaint_id,
-	TRY_CONVERT(date, c.[Date Sumbited], 1) AS date_key,
-	p.product_key,
-	i.issue_key,
-	s.state_key,
-	c.[Submitted via] AS submitted_via,
-	c.[Timely response?] AS timely,
-	c.[Consumer disputed?] AS disputed,
-	c.[Company response to consumer] AS company_response,
-	DATEDIFF(DAY, TRY_CONVERT(date, c.[Date Sumbited], 1), TRY_CONVERT(date, c.[Date Received], 1)) AS days_to_receive
-FROM raw.complaints c
-JOIN dim_product p ON c.Product = p.product
-JOIN dim_issue i ON c.Issue = i.issue
-JOIN dim_state s ON s.state = 
-	CASE 
-		WHEN c.State = '' THEN 'Unknown' 
-		ELSE c.State
-	END
-ORDER BY complaint_id, date_key, product_key, issue_key, state_key;
-
--- Expected: 75513 complaints, 1469 late, 7363 disputed
-SELECT
-    COUNT(*) AS complaints,
-    SUM(CASE WHEN timely = 'No' THEN 1 ELSE 0 END) AS late,
-    SUM(CASE WHEN disputed = 'Yes' THEN 1 ELSE 0 END) AS disputed
-FROM fact_complaints;
