@@ -1,3 +1,5 @@
+name: cx-complaints
+
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2025-latest

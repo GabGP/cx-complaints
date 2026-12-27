@@ -28,7 +28,7 @@ df = pd.read_csv("./data/Financial Consumer Complaints.csv",
 # Loading the raw data into the database
 df.to_sql(
         name="complaints",
-        con=engine.connect(),
+        con=engine,
         schema="raw",
         if_exists="replace",
         index=False
