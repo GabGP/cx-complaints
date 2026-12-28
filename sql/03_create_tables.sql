@@ -10,7 +10,8 @@ DROP TABLE IF EXISTS dim_date;
 -- CREATE TABLES
 CREATE TABLE dim_state (
 	state_key INT IDENTITY(1, 1) PRIMARY KEY,
-	state VARCHAR(50)
+	state VARCHAR(50),
+	state_name VARCHAR(50)
 );
 
 CREATE TABLE dim_product (
