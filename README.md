@@ -2,15 +2,15 @@
 
 <p align="center">
   <strong>75,513 bank complaints, taken from a raw CSV to a star schema in SQL Server and a Power BI report.</strong><br>
-  Python loads the file, SQL checks it and builds the model, and the report shows when, where and in which products customers wait too long.
+  Python loads the file, SQL checks it and builds the model, and the report shows when and where answers were late, and how the complaints ended.
 </p>
 
 <p align="center">
-  <img src="docs/media/walkthrough.webp" width="860" alt="Walkthrough of the Power BI report: the On time page, with a close-up of late answers jumping from 46 in 2015 to 463 in 2016; the States page, where the tooltip over Georgia shows 3.24% late, 98 late answers and 3,027 complaints; and the About page, which explains every number">
+  <img src="docs/media/walkthrough.webp" width="860" alt="Walkthrough of the Power BI report: the On time page, with a close-up of late answers jumping from 46 in 2015 to 463 in 2016; the States page, where the tooltip over Georgia shows 3.24% late, 98 late answers and 3,027 complaints; the Outcome page, where 72% of complaints got only an explanation; and the About page, which explains every number">
 </p>
 
 <p align="center">
-  <sub>The three pages of the report. Coral marks where to look first: 2016 and 2017, bank accounts, and three states. The numbers use a decimal comma, so 98,05 % is 98.05%.</sub>
+  <sub>The four pages of the report. Coral marks where to look first: the main number of each page and the highest values.</sub>
 </p>
 
 <p align="center">
@@ -32,7 +32,8 @@
 - **Late answers jumped in 2016.** They went from 46 to 463 in one year, while complaints only grew 9%. The share of late answers went from 0.7% to 6.5%, so more complaints can't explain it.
 - **Most of them are about bank accounts.** Bank accounts are 31% of the complaints and 60% of the late answers. In 2016, about one in seven bank account complaints got a late answer.
 - **Vehicle loans have the worst rate.** 12% of their answers were late, but there are only 1,070 complaints, so they are easy to miss in the totals.
-- **Some states wait more than others.** Georgia has fewer than half of New York's complaints (3,027 and 6,841) but more late answers (98 and 61).
+- **Some states wait more than others.** New York and Florida have almost the same number of complaints (6,841 and 6,750), but Florida has twice as many late answers (130 against 61).
+- **Most customers got only an explanation.** That's how 72% of the complaints ended, and 15% got money back. When customers were asked, 22% disputed an explanation, but only 10% disputed getting money back.
 
 The data shows where the late answers are. It doesn't say why they were late.
 
@@ -44,21 +45,27 @@ The data shows where the late answers are. It doesn't say why they were late.
   <tr>
     <td width="50%" valign="top">
       <img src="docs/media/on-time.png" alt="On time page: five KPI cards, late answers by year with 2016 and 2017 in coral, late answers by product with bank account in coral, and a table with the KPIs of each product">
-      <br><sub><b>On time.</b> Is the bank answering complaints on time? With filters for year and product.</sub>
+      <br><sub><b>On time.</b> Is the bank answering on time? With filters for year and product.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/media/states.png" alt="States page: map of the United States colored by share of late answers, the ten highest states led by Alabama, Minnesota and Georgia, and a table comparing Georgia and New York">
-      <br><sub><b>States.</b> Are answers late more often in some states? Only states with 500 or more complaints are compared.</sub>
+      <img src="docs/media/states.png" alt="States page: map of the United States colored by share of late answers, the ten highest states led by Alabama, Minnesota and Georgia, and a table with the three states that have the most complaints">
+      <br><sub><b>States.</b> Which states get late answers more often? Only states with 500 or more complaints are compared.</sub>
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <img src="docs/media/state-tooltip.png" alt="Close-up of the map with a custom tooltip over Georgia: 3.24% late, 98 late answers, 3,027 complaints">
-      <br><sub><b>Custom tooltip.</b> Every state shows its own numbers, including the ones that are too small to compare.</sub>
+      <img src="docs/media/outcome.png" alt="Outcome page: a donut with the four types of answer, columns with how often each one was disputed, and a table with the 16 issue groups">
+      <br><sub><b>Outcome.</b> How were the complaints resolved? With filters for state and product.</sub>
     </td>
     <td valign="top">
       <img src="docs/media/about.png" alt="About page: what each number means, good to know, what the checks found, and how the data gets here">
       <br><sub><b>About.</b> What each number means, what the checks found and what the data can't say.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/media/state-tooltip.png" width="60%" alt="Close-up of the map with a custom tooltip over Georgia: 3.24% late, 98 late answers, 3,027 complaints">
+      <br><sub><b>Custom tooltip.</b> Every state shows its own numbers, including the ones that are too small to compare.</sub>
     </td>
   </tr>
 </table>
@@ -72,12 +79,12 @@ graph LR
     CSV["CSV file<br/>75,513 complaints"] -->|"load.py<br/>(pandas)"| Raw[("raw.complaints<br/>everything as text")]
     Raw --> Checks["SQL checks<br/>rows, duplicates, dates"]
     Checks --> Star[("Star schema<br/>1 fact, 4 dimensions")]
-    Star --> Report["Power BI report<br/>14 DAX measures"]
+    Star --> Report["Power BI report<br/>15 DAX measures"]
 ```
 
 1. **Load.** Python copies the CSV into SQL Server without changing anything. Every column stays as text, so the original data is always there to compare with.
 2. **Check.** Four queries look at the raw table: number of rows, duplicate IDs, dates that can't be read, and complaints received before they were submitted.
-3. **Build.** SQL converts the dates, groups similar products and issues, and fills the star schema.
+3. **Build.** SQL converts the dates, groups similar products, issues and answers, and fills the star schema.
 4. **Report.** Power BI reads only the star schema. Every number is a DAX measure, so it stays correct with any filter.
 
 ### The star schema
@@ -101,6 +108,7 @@ erDiagram
         varchar timely
         varchar disputed
         varchar company_response
+        varchar answer_type
         int days_to_receive
     }
     dim_date {
@@ -131,6 +139,7 @@ erDiagram
 - **Products that changed their name.** In April 2017, "Credit card" became "Credit card or prepaid card", and "Bank account or service" became "Checking or savings account". Without grouping them, both would look like they disappear and new ones start.
 - **508 impossible dates.** These complaints were received one day *before* they were submitted. They are still counted, and the checks report them.
 - **2,893 complaints without a state.** They are kept as "Unknown" instead of being dropped, so the totals still match the file.
+- **Eight types of answer.** Three of them cover 96% of the complaints. The other five are very small, so the report shows them together as "Other".
 - **A question that stopped.** After April 2017, customers were no longer asked if they disputed the answer. *Disputed %* only counts the 38,566 who were asked.
 
 ---
@@ -192,6 +201,7 @@ sql/05_load_fact.sql
 | Disputed % | Disputed answers ÷ customers who were asked |
 | Late % by state | Late %, but blank for states with fewer than 500 complaints |
 | Highest state · Lowest state | `MAXX` and `MINX` of *Late % by state* over every state |
+| Complaints bar | Draws the small bar of each issue group in the table, as an SVG image |
 
 **Why 500?** In a state with 81 complaints, one more late answer changes the result by 1.2 points. With 500, it changes by 0.2.
 
