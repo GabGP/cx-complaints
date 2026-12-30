@@ -43,5 +43,6 @@ CREATE TABLE fact_complaints (
 	timely VARCHAR(3),
 	disputed VARCHAR(3),
 	company_response VARCHAR(50),
+	answer_type VARCHAR(30),
 	days_to_receive INT
 );
